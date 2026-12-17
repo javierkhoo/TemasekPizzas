@@ -12,7 +12,7 @@ public class Category {
 
         this.id = id;
         this.name = name;
-        this.parent = parent;
+        setParent(parent);
     }
 
     public Category(int id, String name) {
@@ -36,6 +36,24 @@ public class Category {
     }
 
     public void setParent(Category parent) {
+        // Prevent Cyclic Relationships
+        if(parent != null && parent.isWithin(this)) {
+            throw new IllegalArgumentException("Category CANNOT have itself or its descendant as parent!");
+        }
         this.parent = parent;
+    }
+
+    // isWithin(target) determines if the current category is the target itself or one of its descendants
+    public boolean isWithin(Category target) {
+        if(target == null) return false;
+        if(this.id == target.getId()) return true;
+        if(this.parent == null) return false;
+
+        return this.parent.isWithin(target);
+    }
+
+    public Category getRootCategory() {
+        if(this.parent == null) return this;
+        return this.parent.getRootCategory();
     }
 }
