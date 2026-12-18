@@ -1,8 +1,6 @@
 package com.temasekpizzas;
 
-import com.temasekpizzas.model.Category;
-import com.temasekpizzas.model.Menu;
-import com.temasekpizzas.model.Product;
+import com.temasekpizzas.model.*;
 
 import java.math.BigDecimal;
 
@@ -13,6 +11,9 @@ public class Main {
 
         System.out.println("\n=== MENU TESTS ===");
         testMenu();
+
+        System.out.println("\n=== CART TESTS ===");
+        testCart();
     }
 
     private static void check(boolean condition, String description) {
@@ -164,5 +165,130 @@ public class Main {
                 && menu.getAllProducts().size() == 2, "Remove Product");
 
         System.out.println("All Menu Tests Passed!");
+    }
+
+    private static void testCart() {
+        // Create Categories
+        Category pizza = new Category(1, "Pizza");
+        Category desserts = new Category(2, "Desserts");
+
+        // Create Products
+        Product margherita = new Product(
+                1, "Margherita Pizza", "Tomato and Mozzarella",
+                new BigDecimal("12.90"), null, pizza);
+
+        Product chocolateLavaCake = new Product(
+                2, "Chocolate Lava Cake", "Warm Chocolate Cake",
+                new BigDecimal("6.90"), null, desserts);
+
+        // Create CartItems
+        CartItem item1 = new CartItem(1, margherita, 2);
+        CartItem item2 = new CartItem(2, chocolateLavaCake, 3);
+
+        // Test CartItem Attributes
+        check(item1.getId() == 1, "CartItem ID");
+        check(item1.getProduct() == margherita, "CartItem Product");
+        check(item1.getQuantity() == 2, "CartItem Quantity");
+
+        // Test Subtotal
+        check(item1.getSubtotal().compareTo(
+                new BigDecimal("25.80")) == 0, "CartItem Subtotal");
+
+        // Test CartItem Validation
+        expectIllegalArgument(
+                () -> new CartItem(0, margherita, 2),
+                "Reject Invalid CartItem ID");
+
+        expectIllegalArgument(
+                () -> new CartItem(3, null, 2),
+                "Reject Null Product");
+
+        expectIllegalArgument(
+                () -> new CartItem(3, margherita, 0),
+                "Reject Zero Quantity");
+
+        expectIllegalArgument(
+                () -> new CartItem(3, margherita, -1),
+                "Reject Negative Quantity");
+
+        // Create New Cart
+        Cart cart = new Cart(1);
+
+        check(cart.isCartEmpty(), "Cart Initially Empty");
+        check(cart.getTotalQuantity() == 0, "Initial Total Quantity");
+        check(cart.getCartTotal().compareTo(BigDecimal.ZERO) == 0,
+                "Cart Total Initially $0");
+
+        // Test Adding CartItems to Cart
+        cart.addCartItem(item1);
+        cart.addCartItem(item2);
+
+        check(!cart.isCartEmpty(), "Cart Is Not Empty");
+        check(cart.getAllCartItems().size() == 2, "Add CartItems");
+        check(cart.getTotalQuantity() == 5, "Total Quantity");
+        check(cart.getCartTotal().compareTo(
+                new BigDecimal("46.50")) == 0, "Cart Total");
+
+        // Test Retrieval
+        check(cart.getCartItemById(1) == item1, "Find CartItem by ID");
+        check(cart.getCartItemById(99) == null, "Unknown CartItem ID");
+
+        // Test Cart Validation
+        expectIllegalArgument(() -> new Cart(0), "Reject Invalid Cart ID");
+        expectIllegalArgument(() -> cart.addCartItem(null), "Reject Null CartItem");
+
+        expectIllegalArgument(
+                () -> cart.addCartItem(new CartItem(1, margherita, 1)),
+                "Reject Duplicate CartItem ID");
+
+        check(cart.getAllCartItems().size() == 2,
+                "Preserve Cart After Invalid Addition");
+
+        // Test Quantity Update
+        cart.updateQuantity(1, 1);
+        check(item1.getQuantity() == 1, "Update Quantity");
+        check(cart.getTotalQuantity() == 4, "Updated Total Quantity");
+
+        check(cart.getCartTotal().compareTo(
+                new BigDecimal("33.60")) == 0, "Updated Cart Total");
+
+        // Test Invalid Quantity Update
+        expectIllegalArgument(
+                () -> cart.updateQuantity(1, -1),
+                "Reject Negative Quantity Update");
+
+        check(item1.getQuantity() == 1,
+                "Preserve Quantity After Invalid Update");
+
+        expectIllegalArgument(
+                () -> cart.updateQuantity(99, 2),
+                "Reject Update of Non-Existent CartItem");
+
+        // Test Automatic Removal at Zero Quantity
+        cart.updateQuantity(1, 0);
+
+        check(cart.getCartItemById(1) == null,
+                "Remove CartItem When Quantity Reaches Zero");
+
+        check(cart.getCartTotal().compareTo(
+                new BigDecimal("20.70")) == 0, "Total After Removal");
+
+        // Test Explicit Removal
+        cart.removeCartItem(2);
+        check(cart.isCartEmpty(), "Remove Remaining CartItem");
+        check(cart.getCartTotal().compareTo(BigDecimal.ZERO) == 0,
+                "Total After Removing All Items");
+
+        // Test Emptying Cart
+        cart.addCartItem(item1);
+        cart.addCartItem(item2);
+        cart.emptyCart();
+
+        check(cart.isCartEmpty(), "Empty Cart");
+        check(cart.getTotalQuantity() == 0, "Quantity After Emptying Cart");
+        check(cart.getCartTotal().compareTo(BigDecimal.ZERO) == 0,
+                "Total After Emptying Cart");
+
+        System.out.println("All Cart Tests Passed!");
     }
 }
