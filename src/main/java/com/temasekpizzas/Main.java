@@ -3,6 +3,8 @@ package com.temasekpizzas;
 import com.temasekpizzas.model.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
@@ -14,6 +16,9 @@ public class Main {
 
         System.out.println("\n=== CART TESTS ===");
         testCart();
+
+        System.out.println("\n=== USER TESTS ===");
+        testUsers();
     }
 
     private static void check(boolean condition, String description) {
@@ -290,5 +295,145 @@ public class Main {
                 "Total After Emptying Cart");
 
         System.out.println("All Cart Tests Passed!");
+    }
+
+    private static void testUsers() {
+        // Create Users
+        Customer customer = new Customer(1, "Tony Stark", "tonystark@gmail.com",
+                "test-hash-1", "90008000");
+
+        Staff staff = new Staff(2, "Bruce Banner", "brucebanner@gmail.com",
+                "test-hash-2", "80009000");
+
+        // Test Inherited Attributes
+        check(customer.getId() == 1, "Customer ID");
+        check(customer.getName().equals("Tony Stark"), "Customer Name");
+        check(customer.getEmail().equals("tonystark@gmail.com"), "Customer Email");
+        check(customer.getPasswordHash().equals("test-hash-1"), "Customer Password Hash");
+        check(customer.getPhoneNumber().equals("90008000"), "Customer Phone Number");
+
+        check(staff.getId() == 2, "Staff ID");
+        check(staff.getName().equals("Bruce Banner"), "Staff Name");
+        check(staff.getEmail().equals("brucebanner@gmail.com"), "Staff Email");
+        check(staff.getPasswordHash().equals("test-hash-2"), "Staff Password Hash");
+        check(staff.getPhoneNumber().equals("80009000"), "Staff Phone Number");
+
+        // Test Roles
+        check(customer.getRole() == Role.CUSTOMER, "Customer Role");
+        check(staff.getRole() == Role.STAFF, "Staff Role");
+
+        // Test Subclass Attributes (Customer)
+        check(customer.getAddress() == null, "Customer Initially Has No Address");
+        check(customer.getPostalCode() == null, "Customer Initially Has No Postal Code");
+        check(customer.getCart() != null, "Customer Cart Initialised");
+        check(customer.getCart().getId() == customer.getId(), "Customer Cart ID");
+        check(customer.getCart().isCartEmpty(), "Customer Cart Initially Empty");
+
+        customer.setAddress("50 Nanyang Avenue");
+        customer.setPostalCode("639798");
+        check(customer.getAddress().equals("50 Nanyang Avenue"), "Update Address");
+        check(customer.getPostalCode().equals("639798"), "Update Postal Code");
+
+        // Test Input Validation
+        expectIllegalArgument(
+                () -> new Customer(-1, "Tony Stark", "tonystark@gmail.com",
+                        "test-hash-1", "90008000"),
+                "Reject Invalid Customer ID");
+
+        expectIllegalArgument(
+                () -> new Staff(-1, "Bruce Banner", "brucebanner@gmail.com",
+                        "test-hash-2", "80009000"),
+                "Reject Invalid Staff ID");
+
+        expectIllegalArgument(
+                () -> customer.setName(null),
+                "Reject Null Name");
+
+        expectIllegalArgument(
+                () -> customer.setName("   "),
+                "Reject Blank Name");
+
+        expectIllegalArgument(
+                () -> customer.setEmail("tonystarkgmail.com"),
+                "Reject Invalid Email");
+
+        expectIllegalArgument(
+                () -> customer.setEmail(null),
+                "Reject Null Email");
+
+        expectIllegalArgument(
+                () -> customer.setPhoneNumber("900080007000"),
+                "Reject Invalid Phone Number");
+
+        expectIllegalArgument(
+                () -> customer.setPhoneNumber(null),
+                "Reject Null Phone Number");
+
+        expectIllegalArgument(
+                () -> customer.setPasswordHash("       "),
+                "Reject Invalid Password Hash");
+
+        expectIllegalArgument(
+                () -> customer.setPasswordHash(null),
+                "Reject Null Password Hash");
+
+        expectIllegalArgument(
+                () -> customer.setAddress("   "),
+                "Reject Blank Address");
+
+        expectIllegalArgument(
+                () -> customer.setPostalCode("12345"),
+                "Reject Invalid Postal Code");
+
+        // Preserve State After Invalid Updates
+        check(customer.getName().equals("Tony Stark"),
+                "Preserve Name After Invalid Update");
+
+        check(customer.getEmail().equals("tonystark@gmail.com"),
+                "Preserve Email After Invalid Update");
+
+        check(customer.getPhoneNumber().equals("90008000"),
+                "Preserve Phone Number After Invalid Update");
+
+        check(customer.getPasswordHash().equals("test-hash-1"),
+                "Preserve Password Hash After Invalid Update");
+
+        check(customer.getAddress().equals("50 Nanyang Avenue"),
+                "Preserve Address After Invalid Update");
+
+        check(customer.getPostalCode().equals("639798"),
+                "Preserve Postal Code After Invalid Update");
+
+        // Test Removal of Optional Attributes
+        customer.setAddress(null);
+        customer.setPostalCode(null);
+
+        check(customer.getAddress() == null, "Remove Saved Address");
+        check(customer.getPostalCode() == null, "Remove Saved Postal Code");
+
+        // Test Runtime Polymorphism
+        List<User> users = new ArrayList<>();
+        users.add(customer);
+        users.add(staff);
+
+        check(users.get(0).getRole() == Role.CUSTOMER,
+                "Polymorphic Customer Role");
+
+        check(users.get(1).getRole() == Role.STAFF,
+                "Polymorphic Staff Role");
+
+        // Test Seven-Parameter Customer Constructor
+        Customer anotherCustomer = new Customer(
+                3, "Peter Parker", "peterparker@gmail.com",
+                "test-hash-3", "91112222",
+                "50 Nanyang Avenue", "639798");
+
+        check(anotherCustomer.getAddress().equals("50 Nanyang Avenue"),
+                "Initialise Customer Address");
+
+        check(anotherCustomer.getPostalCode().equals("639798"),
+                "Initialise Customer Postal Code");
+
+        System.out.println("All User Tests Passed!");
     }
 }

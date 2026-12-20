@@ -9,7 +9,6 @@ import java.util.Map;
 public class Cart {
     private final int id;
     private final Map<Integer, CartItem> items; // cartItemId -> CartItem
-    // private final Customer customer;
 
     public Cart(int id) {
         if(id <= 0) {
