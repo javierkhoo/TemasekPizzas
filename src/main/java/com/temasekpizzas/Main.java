@@ -2,6 +2,7 @@ package com.temasekpizzas;
 
 import com.temasekpizzas.model.*;
 import com.temasekpizzas.repository.UserRepository;
+import com.temasekpizzas.security.PasswordHasher;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -23,6 +24,9 @@ public class Main {
 
         System.out.println("\n=== USER REPOSITORY TESTS ===");
         testUserRepository();
+
+        System.out.println("\n=== PASSWORD HASHER TESTS ===");
+        testPasswordHasher();
     }
 
     private static void check(boolean condition, String description) {
@@ -522,5 +526,47 @@ public class Main {
                 "Preserve Original Staff");
 
         System.out.println("User Repository Tests Passed!");
+    }
+
+    private static void testPasswordHasher() {
+        String password = "Pizza123!";
+
+        // Hash Twice to Check if Random Salting Works
+        String hash1 = PasswordHasher.hashPassword(password); // Pizza123! + RandomSalt1 -> hash1
+        String hash2 = PasswordHasher.hashPassword(password); // Pizza123! + RandomSalt2 -> hash2
+
+        // Verify if a Hash was Generated
+        check(hash1 != null && !hash1.isBlank(), "Generated Password Hash");
+
+        // Verify that Password was not Returned Unchanged
+        check(!hash1.equals(password), "Hash Differs From Plaintext");
+
+        // Verify Correct and Incorrect Passwords
+        check(PasswordHasher.verifyPassword(password, hash1), "Verify Correct Password");
+        check(!PasswordHasher.verifyPassword("WrongPassword", hash1), "Reject Incorrect Password");
+
+        // Verify Random Salting
+        check(!hash1.equals(hash2), "Same Password Produces Different Hashes");
+
+        // Verify Password Against Second Hash
+        check(PasswordHasher.verifyPassword(password, hash2), "Verify Password Against Second Hash");
+
+        // Test Input Validation
+        expectIllegalArgument(() -> PasswordHasher.hashPassword(null),
+                "Reject Null Password");
+        expectIllegalArgument(() -> PasswordHasher.hashPassword("    "),
+                "Reject Blank Password");
+
+        check(!PasswordHasher.verifyPassword(null, hash1),
+                "Reject Null Password Verification");
+        check(!PasswordHasher.verifyPassword(password, null),
+                "Reject Null Hash Verification");
+
+        check(!PasswordHasher.verifyPassword("   ", hash1),
+                "Reject Blank Password Verification");
+        check(!PasswordHasher.verifyPassword(password, "   "),
+                "Reject Blank Hash Verification");
+
+        System.out.println("Password Hasher Tests Passed!");
     }
 }
