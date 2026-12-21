@@ -3,6 +3,7 @@ package com.temasekpizzas;
 import com.temasekpizzas.model.*;
 import com.temasekpizzas.repository.UserRepository;
 import com.temasekpizzas.security.PasswordHasher;
+import com.temasekpizzas.service.AuthenticationService;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -27,6 +28,12 @@ public class Main {
 
         System.out.println("\n=== PASSWORD HASHER TESTS ===");
         testPasswordHasher();
+
+        System.out.println("\n=== AUTHENTICATION SERVICE TESTS ===");
+        testAuthenticationService();
+
+        System.out.println("\n=== REPOSITORY DEPENDENCY INJECTION TESTS ===");
+        testRepositoryDependencyInjection();
     }
 
     private static void check(boolean condition, String description) {
@@ -568,5 +575,179 @@ public class Main {
                 "Reject Blank Hash Verification");
 
         System.out.println("Password Hasher Tests Passed!");
+    }
+
+    private static void testAuthenticationService() {
+        UserRepository repository = new UserRepository();
+        AuthenticationService authService = new AuthenticationService(repository);
+
+        String password = "PizzaLover3000!2026";
+        String shortPassword = "a".repeat(14);
+        String minimumPassword = "a".repeat(15);
+        String maximumPassword = "a".repeat(128);
+        String longPassword = "a".repeat(129);
+
+        Customer customer = authService.registerCustomer(
+                "Tony Stark",
+                "tonystark@gmail.com",
+                password,
+                "90008000");
+
+        // Test Registration
+        check(customer.getId() == 1, "Automatically Generate User ID");
+        check(repository.getUserById(1) == customer,
+                "Store Registered Customer");
+        check(!customer.getPasswordHash().equals(password),
+                "Do Not Store Plaintext Password");
+
+        // Test Login
+        check(authService.login("tonystark@gmail.com", password) == customer,
+                "Successful Customer Login");
+
+        String staffPassword = "StaffPassword2026!";
+
+        Staff staff = new Staff(
+                100,
+                "Bruce Banner",
+                "brucebanner@gmail.com",
+                PasswordHasher.hashPassword(staffPassword),
+                "80009000");
+
+        repository.addUser(staff);
+
+        check(authService.login("brucebanner@gmail.com", staffPassword) == staff,
+                "Successful Staff Login");
+
+        // Test Password Length Boundaries and ID Generation
+        Customer customer2 = authService.registerCustomer(
+                "Steve Rogers",
+                "steverogers@gmail.com",
+                minimumPassword,
+                "91112222");
+
+        Customer customer3 = authService.registerCustomer(
+                "Peter Parker",
+                "peterparker@gmail.com",
+                maximumPassword,
+                "92223333");
+
+        check(customer2.getId() == 101, "Generate ID After Existing Staff");
+        check(customer3.getId() == 102, "Generate Next Sequential ID");
+
+        check(authService.login(customer2.getEmail(), minimumPassword) == customer2,
+                "Accept Minimum Password Length");
+        check(authService.login(customer3.getEmail(), maximumPassword) == customer3,
+                "Accept Maximum Password Length");
+
+        // Test Invalid Password Lengths
+        expectIllegalArgument(
+                () -> authService.registerCustomer(
+                        "Thor", "thor@gmail.com", shortPassword, "93334444"),
+                "Reject Short Password");
+
+        expectIllegalArgument(
+                () -> authService.registerCustomer(
+                        "Thor", "thor@gmail.com", longPassword, "93334444"),
+                "Reject Long Password");
+
+        // Test Duplicate Email
+        expectIllegalArgument(
+                () -> authService.registerCustomer(
+                        "Thor", "tonystark@gmail.com", password, "93334444"),
+                "Reject Duplicate Registration Email");
+
+        expectIllegalArgument(
+                () -> authService.registerCustomer(
+                        "Thor", "TONYSTARK@gmail.com", password, "93334444"),
+                "Reject Case-Insensitive Duplicate Registration Email");
+
+        // Test Login Failures
+        check(authService.login("tonystark@gmail.com", "WrongPassword") == null,
+                "Reject Incorrect Password");
+
+        check(authService.login("unknown@example.com", password) == null,
+                "Reject Unknown User");
+
+        // Test Case Sensitivity
+        check(authService.login("TONYSTARK@gmail.com", password) == customer,
+                "Case-Insensitive Email Login");
+
+        check(authService.login("tonystark@gmail.com", "pizzalover3000!2026") == null,
+                "Case-Sensitive Password Verification");
+
+        // Test Input Validation
+        expectIllegalArgument(
+                () -> new AuthenticationService(null),
+                "Reject Null User Repository");
+
+        expectIllegalArgument(
+                () -> authService.registerCustomer(
+                        "Thor", "thor@gmail.com", null, "93334444"),
+                "Reject Null Registration Password");
+
+        expectIllegalArgument(
+                () -> authService.registerCustomer(
+                        "Thor", "thor@gmail.com", "   ", "93334444"),
+                "Reject Blank Registration Password");
+
+        expectIllegalArgument(
+                () -> authService.login(null, password),
+                "Reject Null Login Email");
+
+        expectIllegalArgument(
+                () -> authService.login("   ", password),
+                "Reject Blank Login Email");
+
+        expectIllegalArgument(
+                () -> authService.login("tonystark@gmail.com", null),
+                "Reject Null Login Password");
+
+        expectIllegalArgument(
+                () -> authService.login("tonystark@gmail.com", "   "),
+                "Reject Blank Login Password");
+
+        // Test State Preservation
+        check(repository.getAllUsers().size() == 4,
+                "Preserve Repository After Failed Registrations");
+
+        check(repository.getUserById(1) == customer,
+                "Preserve Original Customer");
+
+        check(repository.getUserById(100) == staff,
+                "Preserve Original Staff");
+
+        System.out.println("Authentication Service Tests Passed!");
+    }
+
+    private static void testRepositoryDependencyInjection() {
+        UserRepository repo1 = new UserRepository();
+        UserRepository repo2 = new UserRepository();
+
+        AuthenticationService auth1 = new AuthenticationService(repo1);
+        AuthenticationService auth2 = new AuthenticationService(repo1);
+        AuthenticationService auth3 = new AuthenticationService(repo2);
+
+        String password = "PizzaLover3000!2026";
+
+        // Register Customer Through auth1
+        Customer customer = auth1.registerCustomer(
+                "Tony Stark",
+                "tonystark@gmail.com",
+                password,
+                "90008000");
+
+        // Test Shared Repository
+        check(repo1.getUserById(customer.getId()) == customer,
+                "Use Injected Repository");
+        check(auth2.login("tonystark@gmail.com", password) == customer,
+                "Share Repository Between Services");
+
+        // Test Independent Repository
+        check(repo2.getAllUsers().isEmpty(),
+                "Independent Repository Remains Empty");
+        check(auth3.login("tonystark@gmail.com", password) == null,
+                "Prevent Shared State Across Repositories");
+
+        System.out.println("Repository Dependency Injection Tests Passed!");
     }
 }
