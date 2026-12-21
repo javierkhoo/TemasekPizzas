@@ -1,6 +1,7 @@
 package com.temasekpizzas;
 
 import com.temasekpizzas.model.*;
+import com.temasekpizzas.repository.UserRepository;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -19,6 +20,9 @@ public class Main {
 
         System.out.println("\n=== USER TESTS ===");
         testUsers();
+
+        System.out.println("\n=== USER REPOSITORY TESTS ===");
+        testUserRepository();
     }
 
     private static void check(boolean condition, String description) {
@@ -435,5 +439,88 @@ public class Main {
                 "Initialise Customer Postal Code");
 
         System.out.println("All User Tests Passed!");
+    }
+
+    private static void testUserRepository() {
+        // Create Users
+        Customer customer = new Customer(1, "Tony Stark", "tonystark@gmail.com",
+                "test-hash-1", "90008000");
+
+        Staff staff = new Staff(2, "Bruce Banner", "brucebanner@gmail.com",
+                "test-hash-2", "80009000");
+
+        UserRepository userRepository = new UserRepository();
+
+        check(userRepository.getAllUsers().isEmpty(), "User Repository Initially Empty");
+
+        // Test Insertion
+        userRepository.addUser(customer);
+        userRepository.addUser(staff);
+        check(userRepository.getAllUsers().size() == 2, "Add Users");
+
+        // Test Retrieval
+        check(userRepository.getUserById(1) == customer,
+                "Find Customer by ID");
+        check(userRepository.getUserByEmail("tonystark@gmail.com") == customer,
+                "Find Customer by Email");
+
+        check(userRepository.getUserById(2) == staff,
+                "Find Staff by ID");
+        check(userRepository.getUserByEmail("bruceBaNner@gmail.com") == staff,
+                "Find Staff by Email");
+
+        check(userRepository.getUserById(99) == null,
+                "Unknown User ID");
+        check(userRepository.getUserByEmail("steverogers@gmail.com") == null,
+                "Unknown User Email");
+
+        // Test Input Validation
+        expectIllegalArgument(
+                () -> userRepository.addUser(null),
+                "Reject Null User");
+
+        expectIllegalArgument(
+                () -> userRepository.getUserByEmail(null),
+                "Reject Null Email");
+
+        expectIllegalArgument(
+                () -> userRepository.getUserByEmail("    "),
+                "Reject Blank Email");
+
+        // Test Duplicate IDs
+        Customer duplicateId = new Customer(
+                1, "Steve Rogers", "steverogers@gmail.com",
+                "test-hash-3", "91112222");
+
+        expectIllegalArgument(
+                () -> userRepository.addUser(duplicateId),
+                "Reject Duplicate User ID");
+
+        // Test Duplicate Emails
+        Customer duplicateEmail = new Customer(
+                3, "Steve Rogers", "tonystark@gmail.com",
+                "test-hash-3", "91112222");
+
+        expectIllegalArgument(
+                () -> userRepository.addUser(duplicateEmail),
+                "Reject Duplicate User Email");
+
+        Customer duplicateEmailDifferentCase = new Customer(
+                4, "Steve Rogers", "TONYSTARK@gmail.com",
+                "test-hash-4", "91112222");
+
+        expectIllegalArgument(
+                () -> userRepository.addUser(duplicateEmailDifferentCase),
+                "Reject Case-Insensitive Duplicate Email");
+
+        // Test State Preservation
+        check(userRepository.getAllUsers().size() == 2,
+                "Preserve Repository Size After Invalid Additions");
+        check(userRepository.getUserById(1) == customer,
+                "Preserve Original Customer");
+        check(userRepository.getUserById(2) == staff,
+                "Preserve Original Staff");
+
+        System.out.println("User Repository Tests Passed!");
     }
 }
