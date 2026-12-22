@@ -43,9 +43,12 @@ public class Category {
         this.parent = parent;
     }
 
-    // isWithin(target) determines if the current category is the target itself or one of its descendants
+    // isWithin(target) determines if the current category is the target itself or one of its descendants (children).
     public boolean isWithin(Category target) {
+        // Invalid Category
         if(target == null) return false;
+
+        // Base Cases
         if(this.id == target.getId()) return true;
         if(this.parent == null) return false;
 
